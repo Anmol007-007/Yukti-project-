@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant Health Prediction System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .range-info {
+            color: #999;
+            font-size: 0.75em;
+            margin-top: 4px;
+        }
+
+        input[type="number"] {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-predict {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-predict:active {
+            transform: translateY(0);
+        }
+
+        .btn-predict:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-container {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .result-container.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-healthy {
+            background: #d4edda;
+            border: 2px solid #28a745;
+        }
+
+        .result-stressed {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+        }
+
+        .result-critical {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .result-healthy .result-title {
+            color: #28a745;
+        }
+
+        .result-stressed .result-title {
+            color: #ffc107;
+        }
+
+        .result-critical .result-title {
+            color: #dc3545;
+        }
+
+        .probabilities {
+            margin: 20px 0;
+        }
+
+        .prob-item {
+            margin: 10px 0;
+        }
+
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .prob-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .prob-fill-healthy {
+            background: #28a745;
+        }
+
+        .prob-fill-stressed {
+            background: #ffc107;
+        }
+
+        .prob-fill-critical {
+            background: #dc3545;
+        }
+
+        .recommendation {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌱 Plant Health Prediction</h1>
+        <p class="subtitle">Enter sensor readings to predict plant health status</p>
+
+        <form id="predictionForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="temperature">Temperature (°C)</label>
+                    <input type="number" id="temperature" step="0.1" required>
+                    <span class="range-info">Optimal: 20-28°C</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="soil_moisture">Soil Moisture (%)</label>
+                    <input type="number" id="soil_moisture" step="0.1" min="0" max="100" required>
+                    <span class="range-info">Optimal: 40-70%</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="ph">pH Level</label>
+                    <input type="number" id="ph" step="0.1" min="0" max="14" required>
+                    <span class="range-info">Optimal: 6.0-7.0</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="humidity">Humidity (%)</label>
+                    <input type="number" id="humidity" step="0.1" min="0" max="100" required>
+                    <span class="range-info">Optimal: 50-75%</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="light_intensity">Light Intensity (lux)</label>
+                    <input type="number" id="light_intensity" step="1" min="0" required>
+                    <span class="range-info">Optimal: 300-800 lux</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-predict">Predict Plant Health</button>
+        </form>
+
+        <div id="result" class="result-container"></div>
+        <div id="error" class="error"></div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing...';
+
+            const data = {
+                temperature: parseFloat(document.getElementById('temperature').value),
+                soil_moisture: parseFloat(document.getElementById('soil_moisture').value),
+                ph: parseFloat(document.getElementById('ph').value),
+                humidity: parseFloat(document.getElementById('humidity').value),
+                light_intensity: parseFloat(document.getElementById('light_intensity').value)
+            };
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    displayResult(result);
+                    document.getElementById('error').classList.remove('show');
+                } else {
+                    throw new Error(result.error || 'Prediction failed');
+                }
+            } catch (error) {
+                document.getElementById('error').textContent = `Error: ${error.message}`;
+                document.getElementById('error').classList.add('show');
+                document.getElementById('result').classList.remove('show');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Predict Plant Health';
+            }
+        });
+
+        function displayResult(result) {
+            const resultDiv = document.getElementById('result');
+            const status = result.health_status;
+            const probs = result.probabilities;
+
+            let statusClass = '';
+            if (status === 'Healthy') statusClass = 'result-healthy';
+            else if (status === 'Stressed') statusClass = 'result-stressed';
+            else statusClass = 'result-critical';
+
+            resultDiv.className = `result-container ${statusClass} show`;
+
+            let probsHTML = '';
+            for (const [className, prob] of Object.entries(probs)) {
+                const percentage = (prob * 100).toFixed(1);
+                let fillClass = '';
+                if (className === 'Healthy') fillClass = 'prob-fill-healthy';
+                else if (className === 'Stressed') fillClass = 'prob-fill-stressed';
+                else fillClass = 'prob-fill-critical';
+
+                probsHTML += `
+                    <div class="prob-item">
+                        <div class="prob-label">
+                            <span>${className}</span>
+                            <span>${percentage}%</span>
+                        </div>
+                        <div class="prob-bar">
+                            <div class="${fillClass} prob-fill" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            resultDiv.innerHTML = `
+                <div class="result-title">Plant Status: ${status}</div>
+                <div class="probabilities">
+                    <strong>Confidence Levels:</strong>
+                    ${probsHTML}
+                </div>
+                <div class="recommendation">
+                    <strong>Recommendation:</strong><br>
+                    ${result.recommendation}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
